@@ -110,6 +110,19 @@ export function chaveDoChat(chat: Pick<ChatUazapi, "wa_chatid" | "phone">): stri
   return telefoneChave(bruto);
 }
 
+/*
+  Tipos de mensagem que são fala de verdade. Reação ("👍" em ReactionMessage),
+  imagem sem legenda (ImageMessage com text vazio), áudio, sticker etc. não
+  entram no histórico enviado para resumo — poluem o texto sem dizer nada.
+  Comparação sem diferenciar maiúsculas: a instância devolve PascalCase.
+*/
+const TIPOS_COM_TEXTO = ["conversation", "extendedtextmessage"];
+
+export function ehMensagemDeTexto(m: Pick<MensagemUazapi, "messageType" | "text">): boolean {
+  const tipo = (m.messageType ?? "").toLowerCase();
+  return TIPOS_COM_TEXTO.includes(tipo) && typeof m.text === "string" && m.text.trim().length > 0;
+}
+
 export function paraData(timestamp: number | undefined): Date | null {
   if (!timestamp || !Number.isFinite(timestamp)) return null;
   return new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp);

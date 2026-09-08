@@ -11,9 +11,12 @@ import { montarIndice, casar } from "@/lib/casamentoTelefone";
   `preverEtiquetas` só lê e classifica cada linha; `aplicarEtiquetas` grava o
   que a pessoa confirmou. Telefone é comparado pela forma canônica
   (lib/casamentoTelefone.ts): o CSV pode vir com 11 dígitos e o lead estar
-  gravado com 10 (JID do WhatsApp sem o nono dígito) — casa, e a linha diz
-  que casou pelo nono dígito. Mais de um lead com a mesma canônica (duplicado)
-  não casa: fica marcado para a pessoa resolver.
+  gravado com 10 (JID do WhatsApp sem o nono dígito). Esse casamento é
+  determinístico, mas há fixos antigos com DDD >= 31 e assinante 6–9 que a
+  regra converteria num celular inexistente — por isso a linha "casou pelo
+  nono dígito" é um estado que a pessoa CONFIRMA na prévia, nunca aplicado
+  sozinho (decisão de 08/09/2026). Mais de um lead com a mesma canônica
+  (duplicado) não casa: fica marcado para a pessoa resolver.
 */
 
 export const MAX_LINHAS_LOTE = 500;
@@ -34,15 +37,16 @@ export const ROTULO_STATUS_LINHA: Record<StatusLinha, string> = {
   ok: "ok",
   etiqueta_nova: "etiqueta nova (será criada)",
   etiqueta_ja_aplicada: "etiqueta já aplicada",
-  nono_digito: "ok — casou pelo nono dígito (lead gravado sem o 9)",
+  nono_digito: "casou pelo nono dígito — confirme",
   lead_nao_encontrado: "lead não encontrado",
   telefone_ambiguo: "mais de um lead com esse número (duplicado) — não aplicada",
   linha_invalida: "linha inválida (telefone ou etiqueta vazios)",
   linha_repetida: "repetida na colagem",
 };
 
-/* Linhas que "Aplicar" grava */
+/* Linhas que "Aplicar" grava. nono_digito só com a caixa da linha marcada (na tela). */
 export const STATUS_APLICAVEL: StatusLinha[] = ["ok", "etiqueta_nova", "nono_digito"];
+export const STATUS_EXIGE_CONFIRMACAO: StatusLinha = "nono_digito";
 
 export interface LinhaPreview {
   n: number;

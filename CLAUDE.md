@@ -494,7 +494,9 @@ com `X-Robots-Tag: noindex` (também bloqueadas no `robots.txt`).
   pré-visualização obrigatória, telefone casado pela forma canônica —
   `telefoneCanonico` em `lib/telefone.mjs`: o JID do WhatsApp omite o nono
   dígito dos celulares de DDD >= 31, então 10 dígitos com assinante 6–9
-  ganham o 9 só para comparar — etiqueta inexistente é criada, teto de 500
+  ganham o 9 só para comparar; linha que casou assim **exige confirmação
+  por linha** na prévia, porque fixo antigo com assinante 6–9 viraria
+  celular inexistente — etiqueta inexistente é criada, teto de 500
   linhas) · `/admin/exportar-resumo` (uma linha por lead com `resumoAgente`,
   quem falou por último e dias sem resposta; CSV ou JSON; filtros por status,
   com/sem etiqueta e dias sem resposta; contador antes de baixar; cada
@@ -507,7 +509,9 @@ com `X-Robots-Tag: noindex` (também bloqueadas no `robots.txt`).
   header `token`; sem as duas, segue só com o banco). Resumo novo para esses
   usa a **mesma** função do script (`lib/resumoConversa.mjs`), só depois de
   a tela mostrar o custo estimado e a pessoa marcar a caixa
-  (`gerarResumos=1`), e é gravado em `resumoAgente`. O CSV leva o resumo,
+  (`gerarResumos=1`), e é gravado em `resumoAgente`. No histórico enviado
+  entram só `Conversation`/`ExtendedTextMessage` com texto
+  (`ehMensagemDeTexto`): reação e mídia sem legenda não são fala. O CSV leva o resumo,
   **nunca** o texto das mensagens. Conversa sem lead não vira linha.
 - **Sem analytics de tráfego no admin** — isso é do Google Analytics.
 - **Fora do escopo da v1 (não construir sem pedido):** múltiplos usuários,

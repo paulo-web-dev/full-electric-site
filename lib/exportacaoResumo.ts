@@ -10,6 +10,7 @@ import {
   chaveDoChat,
   paraData,
   ultimoFoiCliente,
+  ehMensagemDeTexto,
   MAX_MENSAGENS_POR_CHAT,
   type ChatUazapi,
 } from "@/lib/uazapi";
@@ -264,9 +265,11 @@ export async function gerarLinhas(
       }
 
       if (opcoes.gerarResumos && apiKey && !lead.resumoAgente) {
+        // Só Conversation/ExtendedTextMessage com texto: reação e mídia sem
+        // legenda não são fala (validado na instância em 08/09/2026)
         const historico = [...mensagens]
           .reverse()
-          .filter((m) => typeof m.text === "string" && m.text.trim())
+          .filter(ehMensagemDeTexto)
           .map((m) => ({
             role: m.fromMe ? ("assistant" as const) : ("user" as const),
             content: (m.text ?? "").trim(),

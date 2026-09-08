@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ROTULO_STATUS_LINHA,
   STATUS_APLICAVEL,
+  STATUS_EXIGE_CONFIRMACAO,
   type LinhaPreview,
   type StatusLinha,
 } from "@/lib/etiquetas";
@@ -14,13 +15,14 @@ import { CAMPO, BOTAO_INK, BOTAO_LIME, BOTAO_BORDA } from "@/components/admin/es
 /*
   Colagem → pré-visualização → aplicar. Estado só de tela (nada em
   localStorage). Telefone casa pela forma canônica (nono dígito); linha
-  que casou assim fica sinalizada, e duplicado não é aplicado.
+  que casou assim só entra no "Aplicar" com a caixa da linha marcada — a
+  pessoa confere antes. Duplicado não é aplicado.
 */
 
 const COR_STATUS: Record<StatusLinha, string> = {
   ok: "bg-[#d9f2df] text-[#1d6b34]",
   etiqueta_nova: "bg-lime-400 text-ink",
-  nono_digito: "bg-[#d9f2df] text-[#1d6b34]",
+  nono_digito: "bg-[#fff3c4] text-[#7a5c00]",
   etiqueta_ja_aplicada: "bg-muted text-ink border border-ink/15",
   lead_nao_encontrado: "bg-[#fbe4e0] text-[#8f2c1e]",
   telefone_ambiguo: "bg-[#fbe4e0] text-[#8f2c1e]",
@@ -36,6 +38,7 @@ export default function AplicarEtiquetas() {
   const [linhas, setLinhas] = useState<LinhaPreview[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<string | null>(null);
+  const [confirmados, setConfirmados] = useState<Set<number>>(new Set());
   const [pendente, startTransition] = useTransition();
 
   function prever() {
@@ -45,10 +48,28 @@ export default function AplicarEtiquetas() {
       const r = await preverEtiquetasAction(texto);
       setLinhas(r.linhas);
       setErro(r.erro ?? null);
+      setConfirmados(new Set());
     });
   }
 
-  const paraAplicar = (linhas ?? []).filter((l) => l.leadId && STATUS_APLICAVEL.includes(l.status));
+  function alternarConfirmado(n: number) {
+    setConfirmados((atual) => {
+      const novo = new Set(atual);
+      if (novo.has(n)) novo.delete(n);
+      else novo.add(n);
+      return novo;
+    });
+  }
+
+  const paraAplicar = (linhas ?? []).filter(
+    (l) =>
+      l.leadId &&
+      STATUS_APLICAVEL.includes(l.status) &&
+      (l.status !== STATUS_EXIGE_CONFIRMACAO || confirmados.has(l.n))
+  );
+  const aguardandoConfirmacao = (linhas ?? []).filter(
+    (l) => l.status === STATUS_EXIGE_CONFIRMACAO && !confirmados.has(l.n)
+  ).length;
   const duplicados = (linhas ?? []).filter((l) => l.status === "telefone_ambiguo").length;
 
   function aplicar() {
@@ -63,6 +84,7 @@ export default function AplicarEtiquetas() {
       );
       setLinhas(null);
       setTexto("");
+      setConfirmados(new Set());
       router.refresh();
     });
   }
@@ -137,6 +159,17 @@ export default function AplicarEtiquetas() {
                       <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${COR_STATUS[l.status]}`}>
                         {ROTULO_STATUS_LINHA[l.status]}
                       </span>
+                      {l.status === STATUS_EXIGE_CONFIRMACAO && (
+                        <label className="mt-1.5 flex items-center gap-2 text-[13px]">
+                          <input
+                            type="checkbox"
+                            checked={confirmados.has(l.n)}
+                            onChange={() => alternarConfirmado(l.n)}
+                            className="size-4"
+                          />
+                          É a mesma pessoa — pode aplicar
+                        </label>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -150,6 +183,8 @@ export default function AplicarEtiquetas() {
             </button>
             <p className="text-[13px] text-text-2">
               {linhas.length} linha{linhas.length === 1 ? "" : "s"} lida{linhas.length === 1 ? "" : "s"}.
+              {aguardandoConfirmacao > 0 &&
+                ` ${aguardandoConfirmacao} que casaram pelo nono dígito ficam de fora até você marcar a caixa.`}
               {duplicados > 0 &&
                 ` ${duplicados} com lead duplicado (mesmo número em mais de um cadastro) ficam de fora — resolva na lista.`}
             </p>

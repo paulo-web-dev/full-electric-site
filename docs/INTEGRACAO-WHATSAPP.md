@@ -257,8 +257,15 @@ WhatsApp omite o nono dígito dos celulares de DDD >= 31 (mantém para 11–30):
 número nacional com 10 dígitos, DDD >= 31 e assinante começando em 6–9 é
 celular e o canônico ganha o 9 depois do DDD; assinante 2–5 é fixo e fica.
 Nada é regravado — só a comparação usa a canônica; a coluna `telefone` do
-CSV exportado já sai canônica. Mais de um lead com a mesma canônica é
-duplicado (site com 11 × WhatsApp com 10): não casa, fica marcado.
+CSV exportado já sai canônica. Em `/admin/etiquetas`, linha que casou pelo
+nono dígito aparece como estado a **confirmar** (caixa por linha): fixo
+antigo com assinante 6–9 viraria celular inexistente, e o dono prefere ver.
+Mais de um lead com a mesma canônica é duplicado (site com 11 × WhatsApp
+com 10): não casa, fica marcado.
+
+No histórico enviado para resumo entram só mensagens `Conversation` e
+`ExtendedTextMessage` com texto — `ReactionMessage` ("👍") e mídia sem
+legenda são descartadas (validado em `testar-uazapi.mjs`, 08/09/2026).
 
 Diagnóstico dos telefones (só leitura):
 `docker compose exec app node scripts/checar-telefones.mjs`.
