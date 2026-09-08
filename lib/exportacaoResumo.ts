@@ -34,7 +34,9 @@ import {
      último (role do último item). Não há data por mensagem: a última
      mensagem é `atualizadoEm` da conversa;
   3. uazapi, SÓ para lead sem ConversaAgente (conversa atendida à mão): o
-     chat dá última mensagem e quem falou; /message/find dá o total e, se o
+     chat dá última mensagem e quem falou; /message/find dá o total (todas
+     as mensagens), quem falou por último (só mensagem de texto — reação e
+     mídia sem legenda não contam) e, se o
      lead ainda não tem resumo, o histórico para gerar um com a MESMA função
      do enriquecimento (lib/resumoConversa.mjs) — gravado em resumoAgente
      para não repetir. Isso só acontece com `gerarResumos: true`, que a tela
@@ -260,9 +262,13 @@ export async function gerarLinhas(
       dados.total = haMais ? `${MAX_MENSAGENS_POR_CHAT}+` : String(mensagens.length);
       const maisRecente = mensagens[0];
       if (maisRecente) {
-        dados.quem = maisRecente.fromMe ? "loja" : "cliente";
         dados.ultima = paraData(maisRecente.messageTimestamp) ?? dados.ultima;
       }
+      // Quem falou por último: só mensagem de texto. Um "joinha" do cliente na
+      // resposta da loja é encerramento, não pendência — se contasse, o lead
+      // entrava na lista de follow-up sem precisar.
+      const ultimoTexto = mensagens.find(ehMensagemDeTexto);
+      if (ultimoTexto) dados.quem = ultimoTexto.fromMe ? "loja" : "cliente";
 
       if (opcoes.gerarResumos && apiKey && !lead.resumoAgente) {
         // Só Conversation/ExtendedTextMessage com texto: reação e mídia sem
