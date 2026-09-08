@@ -31,6 +31,8 @@ function montarWhere(params: URLSearchParams): Prisma.LeadWhereInput {
   if (comoConheceu && ehComoConheceuValido(comoConheceu)) {
     where.comoConheceu = comoConheceu;
   }
+  const etiqueta = params.get("etiqueta");
+  if (etiqueta) where.etiquetas = { some: { etiquetaId: etiqueta } };
   return where;
 }
 

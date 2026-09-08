@@ -223,6 +223,48 @@ depurar. Na VPS: `docker compose exec app node scripts/enriquecer-leads.mjs`.
 Requer `ANTHROPIC_API_KEY` no `.env`. Conversa sem lead é pulada — o script
 nunca cria lead (sem consentimento não há cadastro).
 
+O prompt, o modelo e a chamada à API ficam em `lib/resumoConversa.mjs`; a
+tela `/admin/exportar-resumo` usa a mesma função (abaixo).
+
+## Exportar resumo e etiquetas em lote (triagem fora do sistema)
+
+Fluxo: `/admin/exportar-resumo` gera um CSV (ou JSON) com uma linha por
+lead — `telefone,nome,status,etiquetas,resumo,uso,ultima_mensagem_em,
+quem_falou_por_ultimo,dias_sem_resposta,total_mensagens,followups_enviados,
+opt_out` — que a equipe cola numa conversa com o Claude; o CSV que volta
+(`telefone,etiqueta`, colunas extras ignoradas) é colado em
+`/admin/etiquetas`, com pré-visualização antes de gravar.
+
+Fontes das colunas de conversa, em ordem: `ConversaAgente` (histórico podado
+em 16 itens, sem data por mensagem → `total_mensagens` é "até 16" e
+`ultima_mensagem_em` é o `atualizadoEm` da conversa) e, **só** para lead sem
+`ConversaAgente` (atendido à mão), a uazapi:
+
+| Chamada | Uso |
+|---|---|
+| `POST {UAZAPI_BASE_URL}/chat/find` · header `token` · body `{operator:"AND", sort:"-wa_lastMsgTimestamp", limit:200, offset, wa_isGroup:false}` | lista de chats (`chats[]` com `wa_chatid`, `phone`, `wa_lastMsgTimestamp`, `wa_lastMessageSender`; `pagination.hasNextPage`) |
+| `POST {UAZAPI_BASE_URL}/message/find` · body `{chatid, limit:100, offset:0}` | mensagens do chat, da mais nova para a mais antiga (`messages[]` com `fromMe`, `messageTimestamp`, `text`; `hasMore`) |
+
+Resumo novo para esses leads só com a caixa de confirmação marcada na tela
+(custo estimado antes), com a mesma função do script, gravado em
+`resumoAgente`. Cada download grava um `ExportacaoLog` (data, formato,
+registros, filtros, resumos gerados, IP e navegador) — o rastro aparece no
+pé da própria tela.
+
+Casamento por telefone (`lib/casamentoTelefone.ts`): sempre pela **forma
+canônica** dos dois lados (`telefoneCanonico`, `lib/telefone.mjs`). O JID do
+WhatsApp omite o nono dígito dos celulares de DDD >= 31 (mantém para 11–30):
+número nacional com 10 dígitos, DDD >= 31 e assinante começando em 6–9 é
+celular e o canônico ganha o 9 depois do DDD; assinante 2–5 é fixo e fica.
+Nada é regravado — só a comparação usa a canônica; a coluna `telefone` do
+CSV exportado já sai canônica. Mais de um lead com a mesma canônica é
+duplicado (site com 11 × WhatsApp com 10): não casa, fica marcado.
+
+Diagnóstico dos telefones (só leitura):
+`docker compose exec app node scripts/checar-telefones.mjs`.
+Confirmação dos campos da uazapi na instância real (só leitura, 3 chats e
+3 mensagens): `docker compose exec app node scripts/testar-uazapi.mjs`.
+
 ## Rate limit: 60 gravações por hora, por token
 
 Vale para todos os `POST` de `/api/agent/*` (leads, followups e conversas),

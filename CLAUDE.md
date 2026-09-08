@@ -359,6 +359,7 @@ app/
   api/agent/leads/route.ts      agente do WhatsApp: busca e upsert por telefone (API_TOKEN)
   api/agent/followups/route.ts  agente do WhatsApp: fila de retomada e marcação de envio
   api/agent/conversas/route.ts  agente do WhatsApp: histórico da conversa e pausa (humano assumiu)
+  api/admin/exportacao-resumo/route.ts  download CSV/JSON do resumo de conversas (grava ExportacaoLog)
   api/health/route.ts   healthcheck do container (sem tocar no banco)
 components/
   ui/                   Button, Card, Chip, Accordion, Section
@@ -368,6 +369,12 @@ lib/
   whatsapp.ts           gerador de link wa.me com mensagem por origem
   content.ts            site.json e faq.json (seguro no cliente)
   catalogo.ts           modelos.json tipado + validação de build (só servidor)
+  resumoConversa.mjs    prompt + chamada à API da Anthropic do resumo (script e tela usam a mesma)
+  uazapi.ts             cliente só-leitura da uazapi (/chat/find, /message/find) — só servidor
+  casamentoTelefone.ts  casa registros por telefone pela forma canônica (nono dígito do JID)
+  etiquetas.ts          pré-visualização e aplicação em lote de etiquetas (só servidor)
+  exportacaoResumo.ts   monta as linhas do resumo de conversas (só servidor)
+  csv.ts                CSV RFC 4180 mínimo (escape, montagem, leitura)
   opcoesModelo.ts       lista "Modelo de interesse" para o formulário e o admin
 content/                site.json · modelos.json (catálogo tipado, §3.6) · faq.json
 public/                 brand/ · images/modelos/<slug>/ · referencia/
@@ -423,7 +430,11 @@ com `X-Robots-Tag: noindex` (também bloqueadas no `robots.txt`).
   optOut, resumoAgente?, resumoAtualizado?, criadoEm, atualizadoEm), `Nota` (leadId,
   texto, criadoEm, cascade no delete), `Consentimento` (leadId, tipo,
   textoVersao, registradoEm, origem, ip?, userAgent?, cascade no delete —
-  §3.7) e `ExpurgoLog` (executadoEm, simulacao, limite, candidatos, apagados). Status: NOVO → CONTATADO →
+  §3.7), `ExpurgoLog` (executadoEm, simulacao, limite, candidatos, apagados),
+  `Etiqueta` (nome único, cor) + `LeadEtiqueta` (junção, cascade nos dois
+  lados — um lead tem várias etiquetas, contagem sem varrer string) e
+  `ExportacaoLog` (executadoEm, formato, registros, filtros, resumosGerados,
+  ip?, userAgent? — rastro de cada exportação do resumo de conversas). Status: NOVO → CONTATADO →
   TEST_DRIVE_AGENDADO → NEGOCIANDO → VENDIDO | PERDIDO (`lib/crm.ts`).
   `MotivoPerda`: PRECO · OUTRA_LOJA · SUMIU · SEM_MODELO · OUTRO.
   `ComoConheceu` (só cadastro manual e ficha — lead do site já traz UTMs):
@@ -476,8 +487,28 @@ com `X-Robots-Tag: noindex` (também bloqueadas no `robots.txt`).
   lead") · `/admin/leads/novo` (cadastro manual: balcão/telefone/indicação;
   observação inicial vira a primeira nota) · `/admin/leads/[id]` (ficha,
   notas, status, próximo contato, venda com modelo, motivo da perda,
-  WhatsApp, revogação de contato/optOut, exclusão LGPD) ·
-  `/admin/leads/[id]/mover`.
+  WhatsApp, revogação de contato/optOut, etiquetas com remoção, exclusão
+  LGPD) · `/admin/leads/[id]/mover` · `/admin/etiquetas` (visão por
+  etiqueta — total e parados há mais de 7 dias, clique filtra a lista — e
+  aplicação em lote a partir de CSV `telefone,etiqueta` colado:
+  pré-visualização obrigatória, telefone casado pela forma canônica —
+  `telefoneCanonico` em `lib/telefone.mjs`: o JID do WhatsApp omite o nono
+  dígito dos celulares de DDD >= 31, então 10 dígitos com assinante 6–9
+  ganham o 9 só para comparar — etiqueta inexistente é criada, teto de 500
+  linhas) · `/admin/exportar-resumo` (uma linha por lead com `resumoAgente`,
+  quem falou por último e dias sem resposta; CSV ou JSON; filtros por status,
+  com/sem etiqueta e dias sem resposta; contador antes de baixar; cada
+  download grava `ExportacaoLog`).
+- **Fontes da exportação do resumo** (`lib/exportacaoResumo.ts`), nesta
+  ordem: `Lead.resumoAgente` (nunca reprocessa) → `ConversaAgente` casada
+  pelo telefone (conta mensagens, até 16 pela poda, e diz quem falou por
+  último; a data é `atualizadoEm`) → uazapi **só** para lead sem
+  `ConversaAgente` (`lib/uazapi.ts`, env `UAZAPI_BASE_URL`/`UAZAPI_TOKEN`,
+  header `token`; sem as duas, segue só com o banco). Resumo novo para esses
+  usa a **mesma** função do script (`lib/resumoConversa.mjs`), só depois de
+  a tela mostrar o custo estimado e a pessoa marcar a caixa
+  (`gerarResumos=1`), e é gravado em `resumoAgente`. O CSV leva o resumo,
+  **nunca** o texto das mensagens. Conversa sem lead não vira linha.
 - **Sem analytics de tráfego no admin** — isso é do Google Analytics.
 - **Fora do escopo da v1 (não construir sem pedido):** múltiplos usuários,
   permissões, automação de e-mail, calendário, faturamento.

@@ -35,6 +35,18 @@ export default async function AdminLayout({
                 Leads
               </a>
               <a
+                href="/admin/etiquetas"
+                className="text-sm font-medium text-text-2 hover:text-ink"
+              >
+                Etiquetas
+              </a>
+              <a
+                href="/admin/exportar-resumo"
+                className="hidden text-sm font-medium text-text-2 hover:text-ink sm:inline"
+              >
+                Exportar resumo
+              </a>
+              <a
                 href="/admin/leads/novo"
                 className="hidden whitespace-nowrap rounded-full bg-lime-400 px-3 py-1 text-sm font-semibold text-ink transition-colors hover:bg-lime-500 sm:inline-flex"
               >

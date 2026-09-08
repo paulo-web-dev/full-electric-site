@@ -1,11 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { COOKIE_SESSAO, tokenValido } from "@/lib/adminAuth";
+import { exigirSessao } from "@/lib/sessaoAdmin";
 import { novoConsentimento } from "@/lib/consentimento";
 import {
   ehStatusValido,
@@ -17,14 +16,6 @@ import {
   hojeEmSaoPaulo,
   formatarTelefone,
 } from "@/lib/crm";
-
-/* O middleware já barra sem sessão; este é o cinto e suspensório. */
-async function exigirSessao(): Promise<void> {
-  const token = (await cookies()).get(COOKIE_SESSAO)?.value;
-  if (!(await tokenValido(token, process.env.SESSION_SECRET))) {
-    redirect("/admin/login");
-  }
-}
 
 /* Painel, lista e ficha mostram o mesmo lead — invalida os três */
 function revalidar(id?: string): void {

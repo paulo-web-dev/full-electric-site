@@ -25,6 +25,7 @@ import {
   desfazerOptOut,
   excluirLead,
 } from "@/app/admin/leads/actions";
+import { removerEtiquetaDoLead } from "@/app/admin/etiquetas/actions";
 import SeletorStatus from "@/components/admin/SeletorStatus";
 import { CAMPO, ROTULO, BOTAO_INK, BOTAO_LIME, CARTAO } from "@/components/admin/estilos";
 
@@ -39,6 +40,7 @@ export default async function FichaLeadPage({
     include: {
       notas: { orderBy: { criadoEm: "desc" } },
       consentimentos: { orderBy: { registradoEm: "desc" } },
+      etiquetas: { include: { etiqueta: true }, orderBy: { criadoEm: "asc" } },
     },
   });
   if (!lead) notFound();
@@ -91,6 +93,35 @@ export default async function FichaLeadPage({
         Mudar para test drive, vendido ou perdido pede os dados do movimento
         antes de salvar.
       </p>
+
+      {lead.etiquetas.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Etiquetas do lead">
+          {lead.etiquetas.map(({ etiqueta }) => (
+            <li
+              key={etiqueta.id}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-paper py-1 pl-2.5 pr-1 text-[12px] font-semibold"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-block size-2.5 rounded-full"
+                style={{ backgroundColor: etiqueta.cor }}
+              />
+              {etiqueta.nome}
+              <form action={removerEtiquetaDoLead}>
+                <input type="hidden" name="leadId" value={lead.id} />
+                <input type="hidden" name="etiquetaId" value={etiqueta.id} />
+                <button
+                  type="submit"
+                  aria-label={`Tirar a etiqueta ${etiqueta.nome}`}
+                  className="flex size-5 items-center justify-center rounded-full text-text-2 hover:bg-muted hover:text-ink"
+                >
+                  ×
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="grid gap-6">

@@ -38,7 +38,7 @@ enum ComoConheceu {
 }
 
 model Lead {
-  id                 String        @id @default(cuid())
+  id                 String          @id @default(cuid())
   nome               String
   telefone           String
   email              String?
@@ -51,9 +51,9 @@ model Lead {
   utmSource          String?
   utmMedium          String?
   utmCampaign        String?
-  status             LeadStatus    @default(NOVO)
+  status             LeadStatus      @default(NOVO)
   proximoContatoEm   DateTime?
-  valorVenda         Decimal?      @db.Decimal(10, 2)
+  valorVenda         Decimal?        @db.Decimal(10, 2)
   dataVenda          DateTime?
   modeloVendido      String?
   motivoPerda        MotivoPerda?
@@ -61,11 +61,11 @@ model Lead {
   comoConheceu       ComoConheceu?
   /// Follow-up automático pelo agente do WhatsApp (/api/agent/followups):
   /// quantos já foram e quando foi o último. Máximo 3, intervalo de 24 h.
-  followupCount      Int           @default(0)
+  followupCount      Int             @default(0)
   ultimoFollowup     DateTime?
   /// Pessoa pediu para não ser mais contatada. Só vira true (pela API ou
   /// pela equipe); nunca volta a false por máquina.
-  optOut             Boolean       @default(false)
+  optOut             Boolean         @default(false)
   /// Resumo gerado por IA a partir do histórico de ConversaAgente
   /// (scripts/enriquecer-leads.mjs). Dado derivado, reescrito a cada
   /// execução — por isso é coluna, não Nota (nota é histórico e não se
@@ -73,10 +73,11 @@ model Lead {
   resumoAgente       String?
   /// Última análise do histórico pelo script (controla o reprocesso)
   resumoAtualizado   DateTime?
-  criadoEm           DateTime      @default(now())
-  atualizadoEm       DateTime      @updatedAt
+  criadoEm           DateTime        @default(now())
+  atualizadoEm       DateTime        @updatedAt
   notas              Nota[]
   consentimentos     Consentimento[]
+  etiquetas          LeadEtiqueta[]
 
   @@index([status])
   @@index([criadoEm])
@@ -144,4 +145,43 @@ model ExpurgoLog {
   limite      DateTime
   candidatos  Int
   apagados    Int
+}
+
+/// Etiqueta de triagem aplicada pela equipe (em lote, via CSV, em
+/// /admin/etiquetas). Tabela própria, não campo texto no Lead: um lead pode
+/// ter várias, e a contagem por etiqueta não varre strings.
+model Etiqueta {
+  id       String         @id @default(cuid())
+  nome     String         @unique
+  cor      String         @default("#64748b")
+  criadoEm DateTime       @default(now())
+  leads    LeadEtiqueta[]
+}
+
+model LeadEtiqueta {
+  leadId     String
+  etiquetaId String
+  criadoEm   DateTime @default(now())
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  etiqueta   Etiqueta @relation(fields: [etiquetaId], references: [id], onDelete: Cascade)
+
+  @@id([leadId, etiquetaId])
+  @@index([etiquetaId])
+}
+
+/// Rastro de cada exportação do resumo de conversas (/admin/exportar-resumo):
+/// dado pessoal saiu do sistema num arquivo. O admin tem uma senha só, então
+/// "quem" é a sessão do admin — fica o IP e o navegador de onde saiu.
+model ExportacaoLog {
+  id             String   @id @default(cuid())
+  executadoEm    DateTime @default(now())
+  /// csv · json
+  formato        String
+  registros      Int
+  /// Filtros aplicados, serializados em JSON (status, etiqueta, dias)
+  filtros        String
+  /// Quantos resumos novos foram gerados por IA nesta exportação
+  resumosGerados Int      @default(0)
+  ip             String?
+  userAgent      String?
 }

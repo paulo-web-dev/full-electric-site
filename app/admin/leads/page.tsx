@@ -21,6 +21,7 @@ interface Filtros {
   status?: string;
   origem?: string;
   comoConheceu?: string;
+  etiqueta?: string;
   ordem?: string;
 }
 
@@ -41,6 +42,9 @@ function montarWhere(filtros: Filtros): Prisma.LeadWhereInput {
   if (filtros.comoConheceu && ehComoConheceuValido(filtros.comoConheceu)) {
     where.comoConheceu = filtros.comoConheceu;
   }
+  if (filtros.etiqueta) {
+    where.etiquetas = { some: { etiquetaId: filtros.etiqueta } };
+  }
   return where;
 }
 
@@ -52,7 +56,7 @@ export default async function LeadsPage({
   const filtros = await searchParams;
   const ordem = filtros.ordem === "asc" ? "asc" : "desc";
 
-  const [leads, origens] = await Promise.all([
+  const [leads, origens, etiquetas] = await Promise.all([
     prisma.lead.findMany({
       where: montarWhere(filtros),
       orderBy: { criadoEm: ordem },
@@ -63,6 +67,7 @@ export default async function LeadsPage({
       distinct: ["origem"],
       orderBy: { origem: "asc" },
     }),
+    prisma.etiqueta.findMany({ select: { id: true, nome: true }, orderBy: { nome: "asc" } }),
   ]);
 
   const parametros = new URLSearchParams();
@@ -70,6 +75,7 @@ export default async function LeadsPage({
   if (filtros.status) parametros.set("status", filtros.status);
   if (filtros.origem) parametros.set("origem", filtros.origem);
   if (filtros.comoConheceu) parametros.set("comoConheceu", filtros.comoConheceu);
+  if (filtros.etiqueta) parametros.set("etiqueta", filtros.etiqueta);
   if (filtros.ordem) parametros.set("ordem", filtros.ordem);
   const query = parametros.toString();
   /* Depois de um movimento com dados, volta para esta mesma lista filtrada */
@@ -157,6 +163,26 @@ export default async function LeadsPage({
             ))}
           </select>
         </div>
+        {etiquetas.length > 0 && (
+          <div>
+            <label htmlFor="filtro-etiqueta" className={ROTULO}>
+              Etiqueta
+            </label>
+            <select
+              id="filtro-etiqueta"
+              name="etiqueta"
+              defaultValue={filtros.etiqueta ?? ""}
+              className={CAMPO}
+            >
+              <option value="">Todas</option>
+              {etiquetas.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div>
           <label htmlFor="filtro-ordem" className={ROTULO}>
             Ordenar

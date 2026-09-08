@@ -227,4 +227,4 @@ export function janelaDoMesCorrente(): { inicio: Date; fim: Date } {
 /* Normalização de telefone: fonte única em lib/telefone.mjs (também usada
    por scripts/enriquecer-leads.mjs, que roda com node puro). Reexportadas
    aqui para os importadores TypeScript continuarem usando "@/lib/crm". */
-export { telefoneChave, formatarTelefone } from "./telefone.mjs";
+export { telefoneChave, telefoneCanonico, formatarTelefone } from "./telefone.mjs";

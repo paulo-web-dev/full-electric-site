@@ -19,7 +19,9 @@ const ATUALIZADA_EM = politicaVersaoPorExtenso();
   Mantida em sincronia com o que o código coleta — CLAUDE.md §3.7.
   Formulário: app/api/lead/route.ts. Balcão: app/admin/leads/actions.ts.
   Atendimento automatizado e retomada no WhatsApp: app/api/agent/*
-  (docs/INTEGRACAO-WHATSAPP.md).
+  (docs/INTEGRACAO-WHATSAPP.md). Resumo e triagem com apoio de IA:
+  lib/resumoConversa.mjs, lib/exportacaoResumo.ts (leitura de conversas
+  pela uazapi), app/admin/etiquetas (prévia + confirmação por pessoa).
   Cookies: lib/consent.ts (fe_consent), lib/utm.ts (fe_utm),
   lib/adminAuth.ts (fe_admin_sessao), components/Analytics.tsx (GA4, Pixel).
 */
@@ -148,7 +150,13 @@ export default function PoliticaDePrivacidadePage() {
                   No atendimento automatizado do WhatsApp, as mensagens
                   recentes trocadas com o assistente, ligadas ao seu número,
                   para ele manter o fio da conversa — guardadas por até 90
-                  dias, como descrito logo abaixo.
+                  dias, como descrito logo abaixo;
+                </li>
+                <li>
+                  Um resumo curto da conversa, gerado por inteligência
+                  artificial (seção 3), e as etiquetas de triagem que a equipe
+                  confirmar a partir dele (por exemplo, &quot;quer test
+                  drive&quot;).
                 </li>
               </ul>
 
@@ -185,6 +193,17 @@ export default function PoliticaDePrivacidadePage() {
                 própria Meta.
               </p>
               <p className="mt-2">
+                <strong>Conversas atendidas pela equipe.</strong> Se você já
+                está cadastrado (formulário, balcão ou assistente) e a
+                conversa no WhatsApp foi conduzida por uma pessoa da equipe,
+                sem passar pelo assistente, podemos ler as mensagens mais
+                recentes dessa conversa pela plataforma que conecta o nosso
+                WhatsApp ao sistema, só para gerar o resumo da seção 3 e
+                saber quem falou por último e há quantos dias. Não copiamos a
+                conversa para o sistema: fica gravado apenas o resumo. Quem
+                não está cadastrado não entra nisso.
+              </p>
+              <p className="mt-2">
                 <strong>Mensagens de retomada.</strong> Se a conversa ficar em
                 aberto, o assistente pode enviar até{" "}
                 <strong>3 mensagens automáticas</strong> para retomá-la,
@@ -213,11 +232,21 @@ export default function PoliticaDePrivacidadePage() {
                 <strong>atendimento comercial</strong>: responder ao seu
                 contato, agendar e confirmar o test drive, acompanhar a
                 negociação e prestar suporte pós-venda — o que inclui as
-                mensagens de retomada da seção 2, limitadas a 3. O resumo
-                gravado pelo assistente automatizado serve só para a equipe
-                continuar a conversa sem você repetir tudo; não é usado para
-                treinar modelos de inteligência artificial nem para traçar
-                perfil. Os cookies opcionais,
+                mensagens de retomada da seção 2, limitadas a 3, e a{" "}
+                <strong>organização do retorno</strong>: com apoio de
+                inteligência artificial, geramos um resumo curto da conversa
+                e, a partir dele e dos dados de contato, recebemos{" "}
+                <strong>sugestões</strong> de etiqueta de triagem (por
+                exemplo, &quot;quer test drive&quot;, &quot;esfriou&quot;) e
+                de ordem de retorno. Essas sugestões são{" "}
+                <strong>revisadas e confirmadas por uma pessoa da equipe</strong>{" "}
+                antes de qualquer efeito — nada muda no seu atendimento por
+                decisão só da máquina (não há decisão exclusivamente
+                automatizada, art. 20 da LGPD), e você pode pedir a revisão a
+                qualquer momento (seção 8). Nada disso é usado para treinar
+                modelos de inteligência artificial, para publicidade dirigida
+                ou para qualquer decisão sobre preço ou crédito. Os cookies
+                opcionais,
                 se você aceitar, para{" "}
                 <strong>medir o site e os anúncios</strong> (seção 5). Não
                 vendemos nem alugamos seus dados, não enviamos spam e não
@@ -252,6 +281,17 @@ export default function PoliticaDePrivacidadePage() {
                   conversa (seção 2): <strong>legítimo interesse</strong> (art.
                   7º, IX) em atender de forma coerente quem nos escreve, pelo
                   prazo curto da seção 6.
+                </li>
+                <li>
+                  Resumo da conversa e sugestões de triagem (seção 3), inclusive
+                  a leitura das mensagens recentes de conversas atendidas pela
+                  equipe: o mesmo <strong>consentimento</strong> que você deu
+                  ao se cadastrar e os{" "}
+                  <strong>procedimentos preliminares ao contrato</strong> (art.
+                  7º, I e V) — a finalidade é a mesma, retornar o seu contato
+                  na ordem certa. Você pode se opor a esse tratamento e pedir a
+                  revisão por uma pessoa (art. 18 e art. 20), sem prejuízo do
+                  atendimento.
                 </li>
                 <li>
                   Cookies essenciais: <strong>legítimo interesse</strong> (art.
@@ -365,13 +405,19 @@ export default function PoliticaDePrivacidadePage() {
                 Com ninguém para fins comerciais. Os dados de contato ficam em
                 provedores de infraestrutura que atuam como operadores em nosso
                 nome (hospedagem do site, banco de dados, a plataforma que
-                executa o atendimento automatizado no WhatsApp e o provedor do
+                executa o atendimento automatizado no WhatsApp, a plataforma
+                que conecta o nosso WhatsApp ao sistema, e o provedor do
                 modelo de inteligência artificial que gera o resumo do
-                atendimento a partir das mensagens da seção 2, atuando como
-                operador, sem uso dos dados para treinar modelos), sujeitos a
-                contrato e a esta política. Esse processamento do resumo ocorre
-                em servidores localizados fora do Brasil (transferência
-                internacional, art. 33 da LGPD). As mensagens trocadas no WhatsApp
+                atendimento a partir das mensagens da seção 2 e que recebe,
+                para sugerir as etiquetas e a ordem de retorno da seção 3, o
+                seu nome, o número de WhatsApp, o status do atendimento, o
+                uso pretendido e o resumo — atuando como operador, sem uso dos
+                dados para treinar modelos), sujeitos a contrato e a esta
+                política. Esse envio para triagem é feito pela equipe, em
+                arquivo, e cada envio fica registrado no nosso sistema (data,
+                quantidade de contatos e de onde saiu). O processamento do
+                resumo e das sugestões ocorre em servidores localizados fora do
+                Brasil (transferência internacional, art. 33 da LGPD). As mensagens trocadas no WhatsApp
                 passam pela Meta, conforme a política de privacidade do próprio
                 WhatsApp. Google e Meta recebem também os dados de navegação
                 descritos na seção 5, e somente se você aceitar os cookies de
@@ -395,7 +441,13 @@ export default function PoliticaDePrivacidadePage() {
                   para não receber mais mensagens — na própria conversa do
                   WhatsApp já vale;
                 </li>
-                <li>Pedir informação sobre compartilhamentos.</li>
+                <li>Pedir informação sobre compartilhamentos;</li>
+                <li>
+                  Pedir a revisão, por uma pessoa, de qualquer etiqueta ou
+                  ordem de retorno sugerida com apoio de inteligência
+                  artificial (art. 20) — na prática toda sugestão já passa por
+                  uma pessoa antes de valer.
+                </li>
               </ul>
               <p className="mt-3">
                 Para exercer qualquer um desses direitos, chame no WhatsApp{" "}

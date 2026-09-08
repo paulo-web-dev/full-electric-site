@@ -105,6 +105,22 @@ X30 e Slim estão `PENDENTE` (sem selo "sem CNH").
       própria pessoa reautorizar — o desfazer grava novo `Consentimento`
       verbal com o canal (presencial/telefone). Sem migration: usa as colunas
       de 28/08/2026.
+- [ ] **Etiquetas e exportação do resumo (08/09/2026):** o deploy aplica a
+      migration `20260908120000_etiquetas_exportacao_log` (`Etiqueta`,
+      `LeadEtiqueta`, `ExportacaoLog`). Preencher `UAZAPI_BASE_URL` e
+      `UAZAPI_TOKEN` no `.env` (opcional — sem eles a exportação usa só o
+      banco). Política de Privacidade atualizada em 08/09/2026 (triagem por
+      IA com revisão humana, leitura de conversas atendidas à mão, o que o
+      provedor de IA recebe). Antes de usar a tela para valer, rodar
+      `docker compose exec app node scripts/testar-uazapi.mjs` (só leitura)
+      e conferir se os campos vêm com os nomes esperados — se algum vier
+      diferente, é para avisar, não adaptar no escuro.
+- [ ] **Telefones com 10 dígitos (JID do WhatsApp sem o nono dígito para
+      DDD >= 31):** não é bug, nada se perdeu; a comparação já usa a forma
+      canônica. Rodar na VPS `docker compose exec app node
+      scripts/checar-telefones.mjs` (só leitura) para ver a abertura por DDD
+      e os leads duplicados (site com 11 × WhatsApp com 10). Regravar os
+      dados só depois de ver a saída.
 - [ ] **Agendar backup + expurgo na VPS:** `cd /srv/full-electric && git pull
       && scripts/cron.sh` (instalador idempotente, 28/08/2026). Antes, testar
       `scripts/expurgo.sh` em simulação. Não dá para fazer daqui: exige SSH.
