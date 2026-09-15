@@ -74,9 +74,16 @@ sinalize e peça confirmação explícita.
     `medidas.entreEixosCm` > 130 (`validarCatalogo` em `lib/catalogo.ts`).
 
 ### 3.2 Sobre autonomia
-- ✅ Faixa realista: **40 a 55 km por carga**.
-- ❌ Nunca "60 km", "65 km" ou número único sem faixa.
+- ✅ Faixa: **60 a 80 km por carga**, sempre como faixa. Fonte: manual do
+  fabricante (New E-Bike, linha H9 — "Autonomia Estimada: 60-80 km"). A faixa
+  anterior, 40 a 55 km, é de antes de haver o manual (atualizado em
+  15/09/2026).
+- ❌ Nunca número único sem faixa ("60 km", "70 km").
 - Sempre acompanhar de: *"varia conforme peso, relevo e condução"*.
+- ⚠️ **Ressalva:** 60-80 km é número de fabricante em condição ideal, **não
+  medido por nós**. Pergunta sobre autonomia real com peso, subida ou frio é
+  **escalonamento para uma pessoa, não resposta** — nem do agente, nem de
+  texto gerado.
 
 ### 3.3 Sobre garantia
 - É **6 meses**. Não escreva "1 ano" em lugar nenhum.
@@ -619,7 +626,7 @@ Estão detalhadas em `docs/PENDENCIAS.md`. As críticas:
 
 - Direto, adulto, sem exagero publicitário.
 - Frases curtas. Evite "revolucionário", "incrível", "imperdível".
-- Números sempre com contexto ("40 a 55 km", não "muita autonomia").
+- Números sempre com contexto ("60 a 80 km", não "muita autonomia").
 - Quando houver limitação, **diga antes que o cliente descubra**. É isso que
   separa a marca do resto da praça: honestidade verificável.
 - Nunca use emoji na interface do site. (No WhatsApp, sim.)
