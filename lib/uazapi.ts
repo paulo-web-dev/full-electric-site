@@ -1,15 +1,19 @@
 import { telefoneChave } from "@/lib/crm";
 
 /*
-  Cliente mínimo da uazapiGO (WhatsApp) — só leitura, só o que a exportação
-  do resumo de conversas precisa (lib/exportacaoResumo.ts). Endpoints do
-  spec OpenAPI oficial da uazapiGO 2.0.1:
+  Cliente mínimo da uazapiGO (WhatsApp) — fonte única de chamada à uazapi.
+  Leitura para a exportação do resumo de conversas (lib/exportacaoResumo.ts)
+  e UM envio, o do follow-up manual (lib/followupManual.ts), um clique por
+  lead. Não existe envio em lote aqui, de propósito (o número já tomou ban).
+  Endpoints do spec OpenAPI oficial da uazapiGO 2.0.1:
 
   - POST /chat/find      body { operator, sort, limit, offset, wa_isGroup… }
                          → { chats: Chat[], pagination: { hasNextPage… } }
   - POST /message/find   body { chatid, limit, offset }
                          → { messages: Message[], returnedMessages, hasMore }
                          (ordenadas da mais recente para a mais antiga)
+  - POST /send/text      body { number, text, delay } — delay em ms, o
+                         WhatsApp mostra "digitando..." antes de sair
 
   Auth: header `token` (token da instância). Base e token vêm do env
   (UAZAPI_BASE_URL, UAZAPI_TOKEN) — nunca hardcoded. Sem os dois, a
@@ -134,4 +138,56 @@ export function ultimoFoiCliente(chat: ChatUazapi): boolean | null {
   const remetente = telefoneChave(chat.wa_lastMessageSender.split("@")[0] ?? "");
   const cliente = chaveDoChat(chat);
   return Boolean(remetente && cliente && remetente === cliente);
+}
+
+/* ------------------------------------------------------------- envio */
+
+const TIMEOUT_ENVIO_MS = 30_000; // cobre o delay de digitação com folga
+
+export type ResultadoEnvioUazapi =
+  | { ok: true }
+  /** `incerto`: não houve resposta — a mensagem pode ter saído */
+  | { ok: false; erro: string; incerto: boolean };
+
+/*
+  Um texto para um número (55 + DDD + número, só dígitos). Não lança: quem
+  chama só grava o envio com `ok: true`.
+*/
+export async function enviarTexto(numero: string, texto: string, delayMs: number): Promise<ResultadoEnvioUazapi> {
+  if (!uazapiConfigurada()) {
+    return { ok: false, erro: "uazapi não configurada (UAZAPI_BASE_URL e UAZAPI_TOKEN).", incerto: false };
+  }
+  const { base, token } = config();
+  let resposta: Response;
+  try {
+    resposta = await fetch(`${base}/send/text`, {
+      method: "POST",
+      headers: { token, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ number: numero, text: texto, delay: delayMs }),
+      signal: AbortSignal.timeout(TIMEOUT_ENVIO_MS),
+      cache: "no-store",
+    });
+  } catch (erro) {
+    const tempo = erro instanceof Error && (erro.name === "TimeoutError" || erro.name === "AbortError");
+    return tempo
+      ? {
+          ok: false,
+          erro: `A uazapi não respondeu em ${TIMEOUT_ENVIO_MS / 1000} s. A mensagem pode ter saído: confira no WhatsApp antes de tentar de novo.`,
+          incerto: true,
+        }
+      : { ok: false, erro: `Sem conexão com a uazapi (${erro instanceof Error ? erro.message : String(erro)}).`, incerto: false };
+  }
+
+  if (!resposta.ok) {
+    const corpo = await resposta.text().catch(() => "");
+    let detalhe = corpo.slice(0, 300);
+    try {
+      const json = JSON.parse(corpo) as { error?: string; message?: string };
+      detalhe = json.error ?? json.message ?? detalhe;
+    } catch {
+      // corpo não é JSON: fica o texto cru
+    }
+    return { ok: false, erro: `uazapi respondeu ${resposta.status}${detalhe ? `: ${detalhe}` : ""}`, incerto: false };
+  }
+  return { ok: true };
 }

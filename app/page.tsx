@@ -30,6 +30,9 @@ export default function Home() {
     telephone: `+${site.contato.whatsapp}`,
     address: {
       "@type": "PostalAddress",
+      ...(site.contato.endereco.logradouro.includes("[CONFIRMAR")
+        ? {}
+        : { streetAddress: site.contato.endereco.logradouro }),
       addressLocality: site.contato.endereco.cidade,
       addressRegion: site.contato.endereco.uf,
       addressCountry: "BR",

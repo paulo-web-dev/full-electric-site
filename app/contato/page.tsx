@@ -102,6 +102,11 @@ export default function ContatoPage() {
               <Card>
                 <MapPin aria-hidden="true" className="size-5 text-lime-600" />
                 <h3 className="mt-3 font-semibold">Onde estamos</h3>
+                {confirmado(endereco.logradouro) && (
+                  <p className="mt-1 text-[15px] text-text-2">
+                    {[endereco.logradouro, endereco.bairro].filter(confirmado).join(" - ")}
+                  </p>
+                )}
                 <p className="mt-1 text-[15px] text-text-2">
                   {endereco.cidade}, {endereco.uf}
                 </p>
@@ -114,7 +119,7 @@ export default function ContatoPage() {
                   >
                     Ver no Google Maps
                   </a>
-                ) : (
+                ) : confirmado(endereco.logradouro) ? null : (
                   <p className="mt-2 text-[13px] text-text-2">
                     Endereço completo em breve — combine a visita pelo
                     WhatsApp.

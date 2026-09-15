@@ -87,7 +87,8 @@ export interface Modelo {
   /** Rótulos de público ("Delivery" liga o card em /para-entregadores) */
   publico: string[];
   autopropelidoApto: AutopropelidoApto;
-  /** Só para o CRM (sugestão no cadastro de venda). Nunca em componente público. */
+  /** Só para o CRM (sugestão no cadastro de venda). Nunca em componente público.
+      NÃO autoritativo: o preço vigente vem das planilhas, por lib/precos.ts. */
   precoBrl: number | null;
   specs: Specs;
   medidas: Medidas;

@@ -22,6 +22,8 @@ const ATUALIZADA_EM = politicaVersaoPorExtenso();
   (docs/INTEGRACAO-WHATSAPP.md). Resumo e triagem com apoio de IA:
   lib/resumoConversa.mjs, lib/exportacaoResumo.ts (leitura de conversas
   pela uazapi), app/admin/etiquetas (prévia + confirmação por pessoa).
+  Follow-up manual com rascunho por IA: lib/followupManual.ts,
+  lib/sugestaoFollowup.ts (dados enviados à IA em montarDados).
   Cookies: lib/consent.ts (fe_consent), lib/utm.ts (fe_utm),
   lib/adminAuth.ts (fe_admin_sessao), components/Analytics.tsx (GA4, Pixel).
 */
@@ -142,9 +144,12 @@ export default function PoliticaDePrivacidadePage() {
                   não avançar, o motivo;
                 </li>
                 <li>
-                  Quantas mensagens automáticas de retomada você recebeu e
-                  quando, e o seu pedido para não receber mais contato, se
-                  fizer;
+                  Quantas mensagens de retomada você recebeu e quando —
+                  automáticas ou enviadas pela equipe —, o texto de cada
+                  mensagem enviada pela equipe junto do rascunho sugerido por
+                  inteligência artificial que lhe deu origem (para melhorarmos
+                  as sugestões), e o seu pedido para não receber mais contato,
+                  se fizer;
                 </li>
                 <li>
                   No atendimento automatizado do WhatsApp, as mensagens
@@ -205,12 +210,17 @@ export default function PoliticaDePrivacidadePage() {
               </p>
               <p className="mt-2">
                 <strong>Mensagens de retomada.</strong> Se a conversa ficar em
-                aberto, o assistente pode enviar até{" "}
-                <strong>3 mensagens automáticas</strong> para retomá-la,
-                espaçadas por dias, e nunca mais de uma por dia. Para parar,
-                basta responder pedindo (por exemplo, &quot;não quero mais
-                contato&quot;) ou chamar a loja no WhatsApp: a partir daí
-                nenhuma mensagem automática é enviada, e isso fica registrado.
+                aberto, você pode receber até{" "}
+                <strong>3 mensagens de retomada no total</strong> —
+                automáticas, do assistente, ou enviadas pela equipe —,
+                espaçadas por dias, e nunca mais de uma por dia. As enviadas
+                pela equipe são assinadas pelo Paulo, dono da loja, redigidas
+                com apoio de inteligência artificial a partir do resumo da
+                conversa (seção 3), e sempre revisadas e enviadas uma a uma
+                por uma pessoa. Para parar, basta responder pedindo (por
+                exemplo, &quot;não quero mais contato&quot;) ou chamar a loja
+                no WhatsApp: a partir daí nenhuma mensagem de retomada é
+                enviada, e isso fica registrado.
               </p>
               <p className="mt-3">
                 Além disso, o site usa cookies — alguns essenciais, outros só
@@ -238,7 +248,12 @@ export default function PoliticaDePrivacidadePage() {
                 e, a partir dele e dos dados de contato, recebemos{" "}
                 <strong>sugestões</strong> de etiqueta de triagem (por
                 exemplo, &quot;quer test drive&quot;, &quot;esfriou&quot;) e
-                de ordem de retorno. Essas sugestões são{" "}
+                de ordem de retorno, além do{" "}
+                <strong>rascunho das mensagens de retomada</strong> da seção
+                2 — a mensagem é assinada pelo Paulo, dono da loja, e redigida
+                com apoio de inteligência artificial, mas é revisada, editada
+                quando preciso e enviada por uma pessoa da equipe. Essas
+                sugestões são{" "}
                 <strong>revisadas e confirmadas por uma pessoa da equipe</strong>{" "}
                 antes de qualquer efeito — nada muda no seu atendimento por
                 decisão só da máquina (não há decisão exclusivamente
@@ -411,12 +426,20 @@ export default function PoliticaDePrivacidadePage() {
                 atendimento a partir das mensagens da seção 2 e que recebe,
                 para sugerir as etiquetas e a ordem de retorno da seção 3, o
                 seu nome, o número de WhatsApp, o status do atendimento, o
-                uso pretendido e o resumo — atuando como operador, sem uso dos
-                dados para treinar modelos), sujeitos a contrato e a esta
-                política. Esse envio para triagem é feito pela equipe, em
-                arquivo, e cada envio fica registrado no nosso sistema (data,
-                quantidade de contatos e de onde saiu). O processamento do
-                resumo e das sugestões ocorre em servidores localizados fora do
+                uso pretendido e o resumo, e que recebe também, para redigir o
+                rascunho de uma mensagem de retomada (seção 3), o seu primeiro
+                nome, o resumo, o uso pretendido, as etiquetas e há quantos
+                dias a conversa está parada, sem o número de telefone —
+                atuando como operador, sem uso dos dados para treinar
+                modelos), sujeitos a contrato e a esta política. O envio para
+                triagem é feito pela equipe, em arquivo, e cada envio fica
+                registrado no nosso sistema (data, quantidade de contatos e de
+                onde saiu). O rascunho da mensagem de retomada é pedido pela
+                equipe, um contato por vez, pela conexão direta do sistema com
+                o provedor, e cada mensagem efetivamente enviada fica
+                registrada junto do rascunho que a originou. O processamento
+                do resumo, das sugestões e dos rascunhos ocorre em servidores
+                localizados fora do
                 Brasil (transferência internacional, art. 33 da LGPD). As mensagens trocadas no WhatsApp
                 passam pela Meta, conforme a política de privacidade do próprio
                 WhatsApp. Google e Meta recebem também os dados de navegação

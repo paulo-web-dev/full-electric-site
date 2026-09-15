@@ -35,8 +35,14 @@ export default async function AdminLayout({
                 Leads
               </a>
               <a
-                href="/admin/etiquetas"
+                href="/admin/followup"
                 className="text-sm font-medium text-text-2 hover:text-ink"
+              >
+                Follow-up
+              </a>
+              <a
+                href="/admin/etiquetas"
+                className="hidden text-sm font-medium text-text-2 hover:text-ink sm:inline"
               >
                 Etiquetas
               </a>

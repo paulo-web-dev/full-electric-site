@@ -98,6 +98,11 @@ sinalize e peça confirmação explícita.
   visível.
 - Custos de uso (energia por mês, comparativo com ônibus/125cc) não são
   preço da moto e continuam permitidos.
+- **Preço vigente** (o que se diz a um cliente) vem **só** das planilhas do
+  Google, por `lib/precos.ts` (as mesmas do agente; IDs em `SHEET_GERAL_ID`
+  e `SHEET_H9_ID`) — hoje usado só no rascunho do follow-up manual, que vai
+  por WhatsApp, não ao site. Planilha indisponível ou leitura com mais de
+  1 h → nenhum valor. `precoBrl` **não** é autoritativo.
 
 ### 3.5 Sobre delivery/iFood
 - ✅ "Aceito no cadastro do iFood na modalidade Bicicleta Elétrica".
@@ -173,7 +178,11 @@ sinalize e peça confirmação explícita.
   - **Retomada automática e revogação**: o agente manda no máximo 3
     mensagens de retomada por lead, uma a cada 24 h (`/api/agent/followups`,
     `Lead.followupCount`/`ultimoFollowup`) — a política declara isso e diz
-    como parar. `Lead.optOut` é a revogação: só vira `true` (pela API ou
+    como parar. O follow-up manual (`/admin/followup`) usa o **mesmo
+    contador**: 3 é o total. A política declara que essas mensagens são
+    assinadas pelo Paulo, redigidas com apoio de IA e revisadas e enviadas
+    por uma pessoa, e quais dados vão à IA (`montarDados` em
+    `lib/sugestaoFollowup.ts`) — mudou os dados → muda a política. `Lead.optOut` é a revogação: só vira `true` (pela API ou
     pela equipe, na ficha) e **nunca volta a `false` por máquina**; lead com
     `optOut` sai da fila e o agente não insiste. Desfazer é só na ficha,
     quando a própria pessoa reautorizar — grava novo `Consentimento` verbal
@@ -370,7 +379,11 @@ lib/
   content.ts            site.json e faq.json (seguro no cliente)
   catalogo.ts           modelos.json tipado + validação de build (só servidor)
   resumoConversa.mjs    prompt + chamada à API da Anthropic do resumo (script e tela usam a mesma)
-  uazapi.ts             cliente só-leitura da uazapi (/chat/find, /message/find) — só servidor
+  uazapi.ts             cliente da uazapi: leitura (/chat/find, /message/find) e UM envio (/send/text) — só servidor
+  conversaAgente.ts     poda do histórico e pausa do agente (rota do agente e follow-up manual)
+  precos.ts             preço vigente das planilhas do Google (cache 10 min, nunca > 1 h) — só servidor
+  followupManual.ts     elegibilidade, travas de ritmo e envio do follow-up manual (só servidor)
+  sugestaoFollowup.ts   prompt e dados do rascunho de follow-up por IA (só servidor)
   casamentoTelefone.ts  casa registros por telefone pela forma canônica (nono dígito do JID)
   etiquetas.ts          pré-visualização e aplicação em lote de etiquetas (só servidor)
   exportacaoResumo.ts   monta as linhas do resumo de conversas (só servidor)
@@ -434,7 +447,10 @@ com `X-Robots-Tag: noindex` (também bloqueadas no `robots.txt`).
   `Etiqueta` (nome único, cor) + `LeadEtiqueta` (junção, cascade nos dois
   lados — um lead tem várias etiquetas, contagem sem varrer string) e
   `ExportacaoLog` (executadoEm, formato, registros, filtros, resumosGerados,
-  ip?, userAgent? — rastro de cada exportação do resumo de conversas). Status: NOVO → CONTATADO →
+  ip?, userAgent? — rastro de cada exportação do resumo de conversas) e
+  `FollowupEnviado` (leadId, telefone, mensagem, sugestao?, editado,
+  enviadoEm, cascade — cada follow-up manual e a sugestão da IA que o
+  originou). Status: NOVO → CONTATADO →
   TEST_DRIVE_AGENDADO → NEGOCIANDO → VENDIDO | PERDIDO (`lib/crm.ts`).
   `MotivoPerda`: PRECO · OUTRA_LOJA · SUMIU · SEM_MODELO · OUTRO.
   `ComoConheceu` (só cadastro manual e ficha — lead do site já traz UTMs):
@@ -500,7 +516,26 @@ com `X-Robots-Tag: noindex` (também bloqueadas no `robots.txt`).
   linhas) · `/admin/exportar-resumo` (uma linha por lead com `resumoAgente`,
   quem falou por último e dias sem resposta; CSV ou JSON; filtros por status,
   com/sem etiqueta e dias sem resposta; contador antes de baixar; cada
-  download grava `ExportacaoLog`).
+  download grava `ExportacaoLog`) · `/admin/followup` (follow-up assistido,
+  ver abaixo).
+- **Follow-up assistido (`/admin/followup`, `lib/followupManual.ts`)**: um
+  card por lead elegível (optOut false, `followupCount` < 3 — contador
+  dividido com o agente —, fora de VENDIDO/PERDIDO, sem `FollowupEnviado`
+  em 48 h para o lead nem para o mesmo WhatsApp, `ConversaAgente` com 4+
+  mensagens, 2+ dias sem movimento = última mensagem ou último follow-up).
+  Sugestão por IA uma chamada por lead (`lib/sugestaoFollowup.ts`: prompt
+  literal do dono, temperatura 0.7, pela mesma `chamarModelo` do resumo);
+  **envio sempre individual**, um clique por lead, por `enviarTexto` em
+  `lib/uazapi.ts` (`POST /send/text`, delay 4000). Só com resposta 2xx grava
+  `FollowupEnviado`, incrementa `followupCount`/`ultimoFollowup`, cria nota
+  `[follow-up manual]`, pausa o agente 120 min (sem encurtar pausa maior) e
+  acrescenta a mensagem ao `historico` como `assistant` — pausa e poda vêm
+  de `lib/conversaAgente.ts`, o mesmo módulo da rota do agente. Travas no servidor, **não configuráveis na interface** (o número
+  já tomou ban): 15/h, 40/dia, 9h–19h de segunda a sábado; aviso (sem
+  bloqueio) com dois envios em menos de 30 s. **Nunca crie envio em massa,
+  agendamento ou cron de disparo.** Preços na sugestão: só os de
+  `lib/precos.ts` (§3.4); a tela avisa se o texto citar valor fora da
+  planilha.
 - **Fontes da exportação do resumo** (`lib/exportacaoResumo.ts`), nesta
   ordem: `Lead.resumoAgente` (nunca reprocessa) → `ConversaAgente` casada
   pelo telefone (conta mensagens, até 16 pela poda, e diz quem falou por

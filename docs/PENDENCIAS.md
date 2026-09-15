@@ -77,6 +77,15 @@ X30 e Slim estão `PENDENTE` (sem selo "sem CNH").
       (27/08/2026)** — falta só o rebuild para entrar no ar. Faixa de
       cookies, gate de consentimento e política prontos (26/08/2026).
 
+- [x] ~~Fonte de preço do follow-up assistido~~ **Resolvido em 15/09/2026:**
+      planilhas do Google lidas por `lib/precos.ts` (`SHEET_GERAL_ID`,
+      `SHEET_H9_ID` no `.env` do servidor). `precoBrl` não é autoritativo.
+- [ ] Planilha geral: `preco_vista` não diz de qual modelo é o preço — a IA
+      recebe "tabela geral da loja". Se for de um modelo só, pôr o nome.
+- [x] ~~Endereço da loja~~ **Rua Voluntários da Pátria, 547 - Centro
+      (15/09/2026).** Falta o CEP e o link do Google Maps (`site.json`,
+      ainda `[CONFIRMAR]`).
+
 ## 🟢 Melhorias depois do lançamento
 
 - [ ] Teste real de autonomia gravado em Curitiba (Centro → Boqueirão → Centro)

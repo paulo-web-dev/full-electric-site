@@ -78,6 +78,7 @@ model Lead {
   notas              Nota[]
   consentimentos     Consentimento[]
   etiquetas          LeadEtiqueta[]
+  followupsEnviados  FollowupEnviado[]
 
   @@index([status])
   @@index([criadoEm])
@@ -184,4 +185,24 @@ model ExportacaoLog {
   resumosGerados Int      @default(0)
   ip             String?
   userAgent      String?
+}
+
+/// Follow-up manual assistido (/admin/followup): cada mensagem de retomada
+/// que a equipe enviou pela uazapi, uma por clique. Guarda a sugestão da IA
+/// junto do texto que saiu, para medir quanto se edita e melhorar o gerador.
+/// Também é a base da trava de ritmo (15/h, 40/dia). Cai com o lead.
+model FollowupEnviado {
+  id        String   @id @default(cuid())
+  leadId    String
+  /// Máscara do Lead no momento do envio
+  telefone  String
+  mensagem  String
+  /// Texto gerado pela IA; null quando a mensagem foi escrita à mão
+  sugestao  String?
+  editado   Boolean  @default(false)
+  enviadoEm DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([enviadoEm])
 }

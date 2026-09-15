@@ -5,6 +5,16 @@ import { exigirApiToken } from "@/lib/apiToken";
 import { permitido, LIMITE_EXTERNO_POR_TOKEN, JANELA_EXTERNO_MS } from "@/lib/rateLimit";
 import { formatarTelefone, telefoneChave } from "@/lib/crm";
 import { erroAgente, chaveRateLimitDoToken, chaveDeTelefoneValida } from "@/lib/agente";
+import {
+  MAX_BYTES_HISTORICO,
+  MIN_PAUSA_MINUTOS,
+  MAX_PAUSA_MINUTOS,
+  ROLES_VALIDOS,
+  pausaAtiva,
+  fimDaPausa,
+  podarHistorico,
+  type ItemHistorico,
+} from "@/lib/conversaAgente";
 
 /*
   Estado da conversa do agente do WhatsApp (n8n). A memória do n8n não
@@ -19,31 +29,14 @@ import { erroAgente, chaveRateLimitDoToken, chaveDeTelefoneValida } from "@/lib/
     `historico` SUBSTITUI o array inteiro (o agente manda a versão podada);
     aqui ainda se corta nos 16 itens mais recentes, defesa contra um array
     grande por engano. Divide o balde de escrita com as outras rotas.
+  - Poda, limites e pausa vêm de lib/conversaAgente.ts (o follow-up manual
+    do admin usa as mesmas regras).
   - `pausado` é calculado aqui (pausadoAte > agora) — o n8n não compara data.
   - Retenção: 90 dias sem mensagem → apagada pelo expurgo (/api/admin/expurgo),
     como descrito na política de privacidade (seção 2).
 */
 
 export const dynamic = "force-dynamic";
-
-const MAX_ITENS_HISTORICO = 16;
-const MAX_BYTES_HISTORICO = 100 * 1024;
-const MIN_PAUSA_MINUTOS = 1;
-const MAX_PAUSA_MINUTOS = 1440; // 24 h
-
-const ROLES_VALIDOS = ["user", "assistant"] as const;
-
-/* `type` (não `interface`): ganha a index signature implícita que o
-   Prisma.InputJsonValue exige */
-type ItemHistorico = {
-  role: (typeof ROLES_VALIDOS)[number];
-  content: string;
-};
-
-/* O n8n não deve precisar comparar datas: o servidor decide se está pausado */
-function pausaAtiva(pausadoAte: Date | null): boolean {
-  return pausadoAte !== null && pausadoAte.getTime() > Date.now();
-}
 
 /* ------------------------------------------------------------------- GET */
 
@@ -117,9 +110,7 @@ function validar(corpo: unknown): { entrada: Entrada } | { resposta: NextRespons
       };
     }
     // Poda: defesa contra um array grande por engano — a linha não cresce sem limite
-    historico = (c.historico as ItemHistorico[])
-      .slice(-MAX_ITENS_HISTORICO)
-      .map((i) => ({ role: i.role, content: i.content }));
+    historico = podarHistorico(c.historico as ItemHistorico[]);
   }
 
   let pausarMinutos: number | undefined;
@@ -175,7 +166,7 @@ export async function POST(request: Request) {
 
   const data: { historico?: Prisma.InputJsonValue; pausadoAte?: Date | null } = {};
   if (e.historico !== undefined) data.historico = e.historico;
-  if (e.pausarMinutos !== undefined) data.pausadoAte = new Date(Date.now() + e.pausarMinutos * 60_000);
+  if (e.pausarMinutos !== undefined) data.pausadoAte = fimDaPausa(e.pausarMinutos);
   if (e.despausar) data.pausadoAte = null;
 
   try {

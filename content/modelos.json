@@ -5,6 +5,7 @@
     "publicado: true exige nome e ao menos uma foto — o build falha se não tiver.",
     "autopropelidoApto: 'SIM' liga o selo sem CNH/placa do modelo; 'PENDENTE' esconde tudo sobre CNH. É um interruptor: mediu, trocou, o selo aparece sozinho.",
     "precoBrl e medidas (largura, entre-eixos, comprimento, altura) NUNCA vão ao site público: preço é só CRM; medidas só validam o enquadramento no build.",
+    "precoBrl NÃO é preço vigente: é só a sugestão de valor no cadastro de venda do CRM e pode estar desatualizado. O preço autoritativo é o das planilhas do Google, lido por lib/precos.ts.",
     "specs.autonomiaKm é a faixa realista {min,max} (CLAUDE.md §3.2). autonomiaDeclaradaKm é o número do fabricante e não renderiza.",
     "pendencias: anotações do dono, não renderizam."
   ],
