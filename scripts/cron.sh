@@ -1,7 +1,10 @@
 #!/bin/sh
 # Instala (ou reinstala) as tarefas agendadas deste site no crontab do usuário
 # da VPS. Idempotente: roda quantas vezes quiser, nunca duplica a linha.
-# Uso: scripts/cron.sh          (na VPS, em /srv/full-electric)
+# Uso: scripts/cron.sh          (na VPS, em ~/full-electric-site)
+#
+# O caminho gravado no crontab sai da pasta onde este script está (RAIZ,
+# absoluto), não de um valor fixo: rodar de outra pasta não quebra o backup.
 #
 #   3h  todo dia          backup do Postgres        docs/DEPLOY.md §6
 #   4h  segunda-feira     expurgo LGPD (--confirmar) docs/DEPLOY.md §9

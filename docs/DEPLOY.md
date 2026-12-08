@@ -85,9 +85,8 @@ consultar os routers.
 ## 3. Primeira instalação
 
 ```bash
-sudo mkdir -p /srv/full-electric && sudo chown $USER /srv/full-electric
-git clone https://github.com/paulo-web-dev/full-electric-site.git /srv/full-electric
-cd /srv/full-electric
+git clone https://github.com/paulo-web-dev/full-electric-site.git ~/full-electric-site
+cd ~/full-electric-site
 
 cp .env.example .env
 nano .env          # preencher tudo — ver README, seção "Variáveis de ambiente"
@@ -152,7 +151,7 @@ curl -s https://fulleletric.unysystens.com.br/api/health   # {"ok":true,...}
 ## 4. Deploy de uma nova versão
 
 ```bash
-cd /srv/full-electric
+cd ~/full-electric-site
 scripts/deploy.sh          # ou scripts/deploy.sh <branch>
 ```
 
@@ -238,7 +237,7 @@ scripts/cron.sh
 Equivale a, no `crontab -e`:
 
 ```cron
-0 3 * * * /srv/full-electric/scripts/backup.sh >> /srv/full-electric/backups/backup.log 2>&1
+0 3 * * * $HOME/full-electric-site/scripts/backup.sh >> $HOME/full-electric-site/backups/backup.log 2>&1
 ```
 
 Faça também um backup **manual antes de cada deploy que traga migration**.
@@ -396,7 +395,7 @@ dump da semana ainda conter o que foi apagado. `scripts/cron.sh` (§6)
 instala as duas linhas; a do expurgo é:
 
 ```cron
-0 4 * * 1 /srv/full-electric/scripts/expurgo.sh --confirmar >> /srv/full-electric/backups/expurgo.log 2>&1
+0 4 * * 1 $HOME/full-electric-site/scripts/expurgo.sh --confirmar >> $HOME/full-electric-site/backups/expurgo.log 2>&1
 ```
 
 Conferir que ficou agendado: `crontab -l | grep full-electric`.

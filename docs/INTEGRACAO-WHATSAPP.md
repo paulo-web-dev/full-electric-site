@@ -304,7 +304,7 @@ e `docker compose up -d` (recria o container com o env novo; não precisa de
 
 ## Gerar e instalar o token
 
-Na VPS, em `/srv/full-electric`:
+Na VPS, em `~/full-electric-site`:
 
 ```bash
 openssl rand -hex 32                       # copie o resultado (64 caracteres)

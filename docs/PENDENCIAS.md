@@ -136,6 +136,6 @@ X30 e Slim estão `PENDENTE` (sem selo "sem CNH").
       scripts/checar-telefones.mjs` (só leitura) para ver a abertura por DDD
       e os leads duplicados (site com 11 × WhatsApp com 10). Regravar os
       dados só depois de ver a saída.
-- [ ] **Agendar backup + expurgo na VPS:** `cd /srv/full-electric && git pull
+- [ ] **Agendar backup + expurgo na VPS:** `cd ~/full-electric-site && git pull
       && scripts/cron.sh` (instalador idempotente, 28/08/2026). Antes, testar
       `scripts/expurgo.sh` em simulação. Não dá para fazer daqui: exige SSH.
