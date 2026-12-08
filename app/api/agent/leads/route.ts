@@ -3,7 +3,6 @@ import type { LeadStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { exigirApiToken } from "@/lib/apiToken";
 import { novoConsentimento } from "@/lib/consentimento";
-import { permitido, LIMITE_EXTERNO_POR_TOKEN, JANELA_EXTERNO_MS } from "@/lib/rateLimit";
 import { STATUS_ORDEM, STATUS_ROTULO, ehStatusValido, formatarTelefone, telefoneChave } from "@/lib/crm";
 import {
   ORIGEM_AGENTE,
@@ -11,7 +10,7 @@ import {
   NOTA_AGENTE,
   STATUS_PELO_AGENTE,
   erroAgente,
-  chaveRateLimitDoToken,
+  limiteDeEscritaDoAgente,
   chaveDeTelefoneValida,
   leadIdPorTelefone,
   telefoneE164,
@@ -214,13 +213,8 @@ export async function POST(request: Request) {
   const bloqueio = exigirApiToken(request);
   if (bloqueio) return bloqueio;
 
-  const chaveLimite = chaveRateLimitDoToken(request.headers.get("authorization"));
-  if (!permitido(chaveLimite, LIMITE_EXTERNO_POR_TOKEN, JANELA_EXTERNO_MS)) {
-    return NextResponse.json(
-      { error: "rate_limited", mensagem: `Limite de ${LIMITE_EXTERNO_POR_TOKEN} gravações por hora atingido. Espere e tente de novo.` },
-      { status: 429, headers: { "Retry-After": String(JANELA_EXTERNO_MS / 1000) } }
-    );
-  }
+  const limitado = limiteDeEscritaDoAgente(request);
+  if (limitado) return limitado;
 
   let corpo: unknown;
   try {

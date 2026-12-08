@@ -109,6 +109,12 @@ X30 e Slim estão `PENDENTE` (sem selo "sem CNH").
       `20260828150000_followup_optout` (contador, último follow-up, optOut,
       índice em telefone) e `20260831120000_conversa_agente` (estado de
       conversa: histórico + pausa).
+- [ ] **Rotacionar o `API_TOKEN` na próxima revisão de segredos.** Risco
+      aceito pelo dono em 08/12/2026, ao subir o teto do agente de 60 para
+      600 gravações/h: token vazado passa a permitir ~14.400 gravações/dia
+      (antes ~1.400). O vetor não mudou: o token já fica em texto puro no
+      workflow do n8n. Rotacionar = novo valor no `.env` da VPS + no n8n,
+      `docker compose up -d` (`docs/INTEGRACAO-WHATSAPP.md`).
 - [x] ~~`optOut` na ficha do admin~~ **Pronto (31/08/2026):** a ficha mostra
       o selo "Não contatar", marca a revogação (com nota) e desfaz quando a
       própria pessoa reautorizar — o desfazer grava novo `Consentimento`

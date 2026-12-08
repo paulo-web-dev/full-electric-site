@@ -3,6 +3,12 @@ import { NextResponse } from "next/server";
 import type { LeadStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { formatarTelefone, telefoneChave } from "@/lib/crm";
+import {
+  AVISO_AGENTE_FRACAO,
+  JANELA_EXTERNO_MS,
+  consumir,
+  limiteAgentePorHora,
+} from "@/lib/rateLimit";
 
 /*
   Regras e utilitários das rotas do agente do WhatsApp (/api/agent/*),
@@ -33,6 +39,40 @@ export function erroAgente(status: number, error: string, mensagem: string): Nex
 export function chaveRateLimitDoToken(cabecalho: string | null): string {
   const token = (cabecalho ?? "").replace(/^Bearer\s+/i, "").trim();
   return `agente:${createHash("sha256").update(token).digest("hex").slice(0, 16)}`;
+}
+
+/*
+  Rate limit de escrita das rotas /api/agent/* (balde do agente, por token).
+  Retorna null quando passa, ou o 429 com Retry-After em segundos até abrir
+  uma vaga. Loga aviso quando o uso cruza 80% do teto e quando recusa.
+*/
+export function limiteDeEscritaDoAgente(request: Request): NextResponse | null {
+  const limite = limiteAgentePorHora();
+  const chave = chaveRateLimitDoToken(request.headers.get("authorization"));
+  const consumo = consumir(chave, limite, JANELA_EXTERNO_MS);
+  const caminho = new URL(request.url).pathname;
+
+  if (!consumo.permitido) {
+    console.error(
+      `rate limit do agente: ${caminho} recusado — ${consumo.usados}/${limite} na última hora, Retry-After ${consumo.retryAfterS}s`
+    );
+    return NextResponse.json(
+      {
+        error: "rate_limited",
+        mensagem: `Limite de ${limite} gravações por hora atingido. Espere ${consumo.retryAfterS} segundos e tente de novo.`,
+      },
+      { status: 429, headers: { "Retry-After": String(consumo.retryAfterS) } }
+    );
+  }
+
+  // Avisa na gravação que cruza o limiar, não em todas as seguintes
+  const limiar = Math.ceil(limite * AVISO_AGENTE_FRACAO);
+  if (consumo.usados === limiar) {
+    console.warn(
+      `rate limit do agente: ${consumo.usados}/${limite} gravações na última hora (${Math.round(AVISO_AGENTE_FRACAO * 100)}% do teto) — ${caminho}`
+    );
+  }
+  return null;
 }
 
 /* Telefone como o WhatsApp espera: 55 + DDD + número, só dígitos */

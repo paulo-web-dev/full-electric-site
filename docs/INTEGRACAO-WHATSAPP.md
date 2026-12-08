@@ -24,7 +24,7 @@ linguagem decidindo o que fazer em seguida; leia a mensagem).
 |---|---|---|
 | `401` | `unauthorized` | token ausente ou errado |
 | `500` | `server_misconfigured` | `API_TOKEN` ausente no servidor ou com menos de 32 caracteres (fica logado) — avise a equipe, não repita |
-| `429` | `rate_limited` | escrita acima de 60/h com o token (`Retry-After` em segundos) — espere e repita |
+| `429` | `rate_limited` | escrita acima do teto por hora com o token, padrão 600 (`Retry-After` em segundos até abrir uma vaga) — espere e repita |
 | `503` | `banco_indisponivel` | banco fora do ar — repita com intervalo |
 
 ## `GET /api/agent/leads?telefone=...`
@@ -272,26 +272,35 @@ Diagnóstico dos telefones (só leitura):
 Confirmação dos campos da uazapi na instância real (só leitura, 3 chats e
 3 mensagens): `docker compose exec app node scripts/testar-uazapi.mjs`.
 
-## Rate limit: 60 gravações por hora, por token
+## Rate limit: 600 gravações por hora, por token
 
 Vale para todos os `POST` de `/api/agent/*` (leads, followups e conversas),
-num balde só; `GET` não tem limite (é consultado a
-cada mensagem e só lê). O limite é **por token**, não por IP
-(`LIMITE_EXTERNO_POR_TOKEN` em `lib/rateLimit.ts`): o agente sai de um IP
-só, então um limite por IP seria o teto da campanha inteira. O número:
+num balde só, que é só do agente: as telas do admin não passam por rate
+limit (são protegidas por sessão). `GET` não tem limite (é consultado a cada
+mensagem e só lê). O limite é **por token**, não por IP: o agente sai de um
+IP só, então um limite por IP seria o teto da campanha inteira. Código:
+`limiteDeEscritaDoAgente` em `lib/agente.ts`; números em `lib/rateLimit.ts`.
 
-- **Volume real**: uma loja local com campanha click-to-WhatsApp gera dezenas
-  de conversas por dia, não centenas por hora. Um pico forte (anúncio recém
-  publicado, sábado de manhã) fica na casa de 10–20 conversas/hora, cada uma
-  com 1–3 gravações. 60/h dá folga de várias vezes sobre isso.
-- **Dano contido**: se o token vazar, o pior caso é ~1.400 gravações por dia,
-  todas com a mesma `origem`, apagáveis pelo filtro de `/admin/leads`. Não é
-  defesa contra vazamento (isso é trocar o token), é o que segura o estrago
-  até a troca.
+- **Volume real**: cada mensagem de cliente custa 2–3 gravações (conversa,
+  lead, nota). O teto antigo, 60/h, foi atingido em produção em 08/12/2026
+  com pouco movimento, e a gravação recusada do histórico fez a resposta
+  pronta não chegar ao cliente. 600/h cobre 200–300 mensagens/h. O teto
+  existe para segurar laço descontrolado, não o atendimento.
+- **Dano contido**: se o token vazar, o pior caso é ~14.400 gravações por
+  dia, todas com a mesma `origem`, apagáveis pelo filtro de `/admin/leads`.
+  Não é defesa contra vazamento (isso é trocar o token).
+- **`429`**: traz `Retry-After` com os segundos até a gravação mais antiga
+  da janela expirar (abre uma vaga), e a `mensagem` diz o mesmo.
+- **Aviso antecipado**: o servidor loga
+  `rate limit do agente: N/teto gravações na última hora (80% do teto)` na
+  gravação que cruza 80%, e `... recusado` a cada `429`. Ver com
+  `docker compose logs app | grep "rate limit do agente"`.
 - **Sem estado externo**: o contador vive na memória do container (um só),
   como o do formulário. Reiniciar o container zera — inofensivo.
 
-Se a campanha crescer a ponto de bater no limite, é um número só para subir.
+**Mudar o teto sem rebuild**: `AGENTE_LIMITE_POR_HORA=<n>` no `.env` da VPS
+e `docker compose up -d` (recria o container com o env novo; não precisa de
+`build`). Valor ausente ou inválido → 600, com erro no log.
 
 ## Gerar e instalar o token
 

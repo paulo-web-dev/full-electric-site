@@ -9,22 +9,49 @@
 export const LIMITE_LEADS_POR_IP = 5;
 export const JANELA_LEADS_MS = 60 * 60 * 1000;
 
-/* Escrita em /api/agent/* (POST de leads e de follow-ups, balde único): teto
-   por token, não por IP — o agente sai de um IP só, então o limite é o da
-   campanha inteira. 60/h = 1 por minuto: folga de várias vezes sobre um pico
-   realista de anúncio local, e ainda assim um token vazado não passa de
-   ~1.400 gravações/dia, volume que se limpa pelo filtro de origem. GET não
-   tem limite. Raciocínio completo em docs/INTEGRACAO-WHATSAPP.md. */
-export const LIMITE_EXTERNO_POR_TOKEN = 60;
+/* Escrita em /api/agent/* (POST de leads, followups e conversas, balde
+   único): teto por token, não por IP — o agente sai de um IP só. É o único
+   balde da automação; as telas do admin não passam por rate limit (sessão).
+   600/h: cada mensagem de cliente custa 2–3 gravações (conversa, lead, nota),
+   então cobre 200–300 mensagens/h. O teto segura laço descontrolado, não o
+   atendimento: com 60/h o agente bateu no limite em produção (08/12/2026) e
+   a resposta pronta não chegou ao cliente. Token vazado: pior caso ~14.400
+   gravações/dia, todas com a mesma origem. GET não tem limite.
+   Ajuste sem rebuild: AGENTE_LIMITE_POR_HORA no .env + restart do container.
+   Raciocínio completo em docs/INTEGRACAO-WHATSAPP.md. */
+export const LIMITE_AGENTE_PADRAO = 600;
 export const JANELA_EXTERNO_MS = 60 * 60 * 1000;
+/* Fração do teto a partir da qual o servidor loga aviso */
+export const AVISO_AGENTE_FRACAO = 0.8;
+
+export function limiteAgentePorHora(): number {
+  const bruto = process.env.AGENTE_LIMITE_POR_HORA;
+  if (!bruto) return LIMITE_AGENTE_PADRAO;
+  const n = Number.parseInt(bruto, 10);
+  if (!Number.isInteger(n) || n < 1 || String(n) !== bruto.trim()) {
+    console.error(
+      `AGENTE_LIMITE_POR_HORA inválido ("${bruto}") — usando ${LIMITE_AGENTE_PADRAO}`
+    );
+    return LIMITE_AGENTE_PADRAO;
+  }
+  return n;
+}
 
 const janelas = new Map<string, number[]>();
 
-export function permitido(
+export type Consumo = {
+  permitido: boolean;
+  /** gravações na janela, contando esta se foi permitida */
+  usados: number;
+  /** segundos até liberar uma vaga (só faz sentido quando recusado) */
+  retryAfterS: number;
+};
+
+export function consumir(
   chave: string,
   limite: number,
   janelaMs: number
-): boolean {
+): Consumo {
   const agora = Date.now();
   const recentes = (janelas.get(chave) ?? []).filter(
     (t) => agora - t < janelaMs
@@ -32,7 +59,12 @@ export function permitido(
 
   if (recentes.length >= limite) {
     janelas.set(chave, recentes);
-    return false;
+    // A vaga abre quando a gravação mais antiga da janela expira
+    const retryAfterS = Math.max(
+      1,
+      Math.ceil((recentes[0] + janelaMs - agora) / 1000)
+    );
+    return { permitido: false, usados: recentes.length, retryAfterS };
   }
 
   recentes.push(agora);
@@ -44,7 +76,15 @@ export function permitido(
       if (tempos.every((t) => agora - t >= janelaMs)) janelas.delete(k);
     }
   }
-  return true;
+  return { permitido: true, usados: recentes.length, retryAfterS: 0 };
+}
+
+export function permitido(
+  chave: string,
+  limite: number,
+  janelaMs: number
+): boolean {
+  return consumir(chave, limite, janelaMs).permitido;
 }
 
 /*

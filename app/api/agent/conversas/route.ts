@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { exigirApiToken } from "@/lib/apiToken";
-import { permitido, LIMITE_EXTERNO_POR_TOKEN, JANELA_EXTERNO_MS } from "@/lib/rateLimit";
 import { formatarTelefone, telefoneChave } from "@/lib/crm";
-import { erroAgente, chaveRateLimitDoToken, chaveDeTelefoneValida } from "@/lib/agente";
+import { erroAgente, limiteDeEscritaDoAgente, chaveDeTelefoneValida } from "@/lib/agente";
 import {
   MAX_BYTES_HISTORICO,
   MIN_PAUSA_MINUTOS,
@@ -146,13 +145,8 @@ export async function POST(request: Request) {
   const bloqueio = exigirApiToken(request);
   if (bloqueio) return bloqueio;
 
-  const chaveLimite = chaveRateLimitDoToken(request.headers.get("authorization"));
-  if (!permitido(chaveLimite, LIMITE_EXTERNO_POR_TOKEN, JANELA_EXTERNO_MS)) {
-    return NextResponse.json(
-      { error: "rate_limited", mensagem: `Limite de ${LIMITE_EXTERNO_POR_TOKEN} gravações por hora atingido. Espere e tente de novo.` },
-      { status: 429, headers: { "Retry-After": String(JANELA_EXTERNO_MS / 1000) } }
-    );
-  }
+  const limitado = limiteDeEscritaDoAgente(request);
+  if (limitado) return limitado;
 
   let corpo: unknown;
   try {

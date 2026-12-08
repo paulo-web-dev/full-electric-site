@@ -477,8 +477,11 @@ com `X-Robots-Tag: noindex` (também bloqueadas no `robots.txt`).
   `[agente]`. **`VENDIDO` e `PERDIDO` → 403** (`status_reservado_ao_humano`):
   são registrados por pessoa, com valor/motivo. `TEST_DRIVE_AGENDADO` exige
   `proximoContatoEm`. Erros trazem `error` (código) e `mensagem` (texto
-  para o modelo). Escrita divide um balde de rate limit por token
-  (`LIMITE_EXTERNO_POR_TOKEN`, 60/h, 429 explícito); GET sem limite.
+  para o modelo). Escrita divide um balde de rate limit por token, só do agente
+  (`limiteDeEscritaDoAgente` em `lib/agente.ts`; teto `AGENTE_LIMITE_POR_HORA`,
+  padrão 600/h, em `lib/rateLimit.ts`; 429 com `Retry-After` em segundos até
+  abrir vaga; aviso no log a 80%); GET sem limite. Telas do admin não têm
+  rate limit (sessão).
   Contrato e `curl` em `docs/INTEGRACAO-WHATSAPP.md`.
 - **Estado de conversa do agente (`/api/agent/conversas`)**: model
   `ConversaAgente` (telefone único com a máscara do Lead, `historico` Json,
